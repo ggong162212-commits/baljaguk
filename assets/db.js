@@ -14,6 +14,11 @@
      다시 받으면 피드 한 번에 수십 번이 된다. */
   const signCache = new Map();
   const signFlight = new Map();
+  /* ★ 서명 주소는 7일짜리, 폰에는 6일 동안 들고 쓴다 (2026-12-01 사용량 초과).
+       한 시간짜리였을 때는 앱을 다시 열 때마다 주소가 바뀌어서
+       폰이 받아 둔 사진을 못 쓰고 같은 사진을 또 받았다. */
+  const SIGN_SEC = 7 * 24 * 3600;
+  const SIGN_KEEP = 6 * 24 * 3600 * 1000;
 
   /* ── 받아 둔 사진 주소를 **폰에도** 적어 둔다
      선고은님: 「앱을 껐다 켜면 사진들이 너무 늦게 보여」
@@ -317,6 +322,14 @@
       apikey: C.SUPABASE_ANON_KEY,
       Authorization: 'Bearer ' + ((session && session.access_token) || C.SUPABASE_ANON_KEY)
     }, o.headers || {});
+    /* ★ 올리는 파일은 「폰에 1년 저장해도 됨」으로 (2026-12-01 사용량 초과).
+       안 적으면 보관함이 no-cache 로 담아서, 폰이 같은 사진을 볼 때마다 다시 받았다.
+       파일 이름에 시각이 들어가 있어 내용이 바뀌는 일은 없다 — 바꾸면 새 이름이 된다. */
+    if ((o.method === 'POST' || o.method === 'PUT') &&
+        /\/storage\/v1\/object\/(?!sign\/|list\/|move|copy)/.test(url) &&
+        !Object.keys(h).some(k => k.toLowerCase() === 'cache-control')) {
+      h['cache-control'] = 'max-age=31536000';
+    }
     let r;
     try {
       r = await fetch(url, { method: o.method || 'GET', headers: h, body: o.body });
@@ -2672,7 +2685,10 @@
       if (!path) return '';
       if (!HAS_SB || /^data:/.test(path)) return path;
       /* 같은 사람 사진을 화면마다 다시 받아오지 않게 한 번만 받아 둔다.
-         서명된 주소는 한 시간짜리라 55분이 지나면 다시 받는다. */
+         서명된 주소는 7일짜리 — 폰에도 적어 두고(signCache) 6일 동안 쓴다. */
+      const AK = 'avatars:' + path;
+      const kept = signCache.get(AK);
+      if (kept && kept.until > Date.now()) return kept.url;
       const hit = AVATAR_CACHE.get(path);
       if (hit && hit.until > Date.now()) return hit.url;
       if (hit && hit.pending) return await hit.pending;
@@ -2682,12 +2698,13 @@
           r = await storageFetch(C.SUPABASE_URL + '/storage/v1/object/sign/avatars/' + path, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ expiresIn: 3600 })
+            body: JSON.stringify({ expiresIn: SIGN_SEC })
           });
         } catch (e) { AVATAR_CACHE.delete(path); return ''; }
         const j = await r.json().catch(() => ({}));
         const url = j.signedURL ? C.SUPABASE_URL + '/storage/v1' + j.signedURL : '';
-        AVATAR_CACHE.set(path, { url, until: Date.now() + 55 * 60 * 1000 });
+        AVATAR_CACHE.set(path, { url, until: Date.now() + SIGN_KEEP });
+        if (url) { signCache.set(AK, { url, until: Date.now() + SIGN_KEEP }); saveSigns(); }
         return url;
       })();
       AVATAR_CACHE.set(path, { pending: job, until: 0 });
@@ -2858,11 +2875,11 @@
             C.SUPABASE_URL + '/storage/v1/object/sign/community/' + path, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ expiresIn: 3600 })
+              body: JSON.stringify({ expiresIn: SIGN_SEC })
             });
           const j = await r.json().catch(() => ({}));
           const url = j.signedURL ? C.SUPABASE_URL + '/storage/v1' + j.signedURL : '';
-          if (url) { signCache.set(path, { url, until: Date.now() + 50 * 60 * 1000 }); saveSigns(); }
+          if (url) { signCache.set(path, { url, until: Date.now() + SIGN_KEEP }); saveSigns(); }
           return url;
         } catch (e) { return ''; }
         finally { signFlight.delete(path); }
@@ -2891,7 +2908,7 @@
         const r = await storageFetch(C.SUPABASE_URL + '/storage/v1/object/sign/community', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ paths: need, expiresIn: 3600 })
+          body: JSON.stringify({ paths: need, expiresIn: SIGN_SEC })
         });
         const rows = await r.json().catch(() => []);
         (Array.isArray(rows) ? rows : []).forEach(row => {
@@ -2900,7 +2917,7 @@
           const key = String(row.path || '').replace(/^\//, '');
           const url = C.SUPABASE_URL + '/storage/v1' + row.signedURL;
           out[key] = url;
-          signCache.set(key, { url, until: Date.now() + 50 * 60 * 1000 });
+          signCache.set(key, { url, until: Date.now() + SIGN_KEEP });
         });
         saveSigns();
       } catch (e) {

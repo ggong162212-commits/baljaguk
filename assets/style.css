@@ -1212,6 +1212,13 @@ html[data-theme="dark"] .statusbar.count{color:#E7C983}
   aspect-ratio:1/1;border-radius:15px;overflow:hidden;background:var(--surface-2)
 }
 .vwrap video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+/* 누를 때만 재생 — 가운데 ▶ (2026-12-01) */
+.vplay{
+  position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;
+  border:none;background:rgba(0,0,0,.55);color:#fff;font-size:24px;cursor:pointer;
+  display:grid;place-items:center;padding-left:4px
+}
+.vplay:active{transform:scale(.95)}
 .vsound{
   position:absolute;right:8px;bottom:8px;
   background:rgba(0,0,0,.5);color:#fff;border-radius:999px;

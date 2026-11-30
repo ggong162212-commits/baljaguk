@@ -2327,41 +2327,51 @@ window.Community = (function () {
     box.onclick = e => { if (e.target === box) shut(); };
   }
 
-  /* 화면에 보이는 영상만 돌린다 — 데이터를 아끼려고 */
+  /* ★ 영상은 **누를 때만** 받는다 (2026-12-01 사용량 초과).
+       예전에는 화면에 보이기만 하면 저절로 재생했는데, 그때마다 영상 파일
+       (10MB 넘는 것도 있다)을 통째로 받아서 한 달 송신량 한도를 넘겼다.
+       이제 첫 장면 그림 + ▶ 만 보이고, 누르면 받아서 소리와 함께 튼다.
+       화면에서 벗어나면 멈춘다. */
   let videoWatch = null;
   function wireVideos(root) {
     const vids = (root || document).querySelectorAll('video[data-vsrc]');
     if (!vids.length) return;
     if (!videoWatch && typeof IntersectionObserver === 'function') {
       videoWatch = new IntersectionObserver(entries => {
-        entries.forEach(en => {
-          const v = en.target;
-          if (en.isIntersecting) {
-            if (!v.src && v.dataset.vsrc) v.src = v.dataset.vsrc;
-            v.play().catch(() => { });
-          } else {
-            v.pause();
-          }
-        });
-      }, { threshold: 0.5 });
+        entries.forEach(en => { if (!en.isIntersecting) en.target.pause(); });
+      }, { threshold: 0.2 });
     }
     vids.forEach(v => {
       if (v.__wired) return;
       v.__wired = true;
-      v.muted = true;
       v.loop = true;
       v.playsInline = true;
       v.setAttribute('playsinline', '');
       v.setAttribute('webkit-playsinline', '');
       v.preload = 'none';
-      /* 누르면 소리 켜기·끄기 */
-      v.addEventListener('click', e => {
-        e.stopPropagation();
-        v.muted = !v.muted;
-        const btn = v.parentElement && v.parentElement.querySelector('.vsound');
-        if (btn) btn.textContent = v.muted ? '🔇' : '🔊';
-        if (!v.muted) v.play().catch(() => { });
-      });
+      const wrap = v.parentElement;
+      const snd = wrap && wrap.querySelector('.vsound');
+      if (snd) snd.hidden = true;
+      let btn = null;
+      if (wrap && !wrap.querySelector('.vplay')) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'vplay';
+        btn.setAttribute('aria-label', '영상 재생');
+        btn.innerHTML = '<span aria-hidden="true">▶</span>';
+        wrap.appendChild(btn);
+      }
+      const start = e => {
+        if (e) e.stopPropagation();
+        if (!v.src && v.dataset.vsrc) v.src = v.dataset.vsrc;
+        v.muted = false;
+        v.controls = true;
+        if (btn) { btn.remove(); btn = null; }
+        v.play().catch(() => { });
+      };
+      if (btn) btn.addEventListener('click', start);
+      /* 영상 자리를 눌러도 시작 — 시작한 뒤에는 기본 조작 막대가 맡는다 */
+      v.addEventListener('click', e => { if (!v.src) start(e); else e.stopPropagation(); });
       if (videoWatch) videoWatch.observe(v);
     });
   }
@@ -2426,8 +2436,10 @@ window.Community = (function () {
 
     const paths = [];
     vids.forEach(v => {
+      /* 첫 장면 그림도 보관함 경로다 — 같이 서명을 받는다.
+         (예전에는 경로를 그대로 넣어서 안 보였다. 자동 재생이 가려 줬을 뿐) */
       const poster = v.getAttribute('data-poster');
-      if (poster) { v.poster = poster; v.removeAttribute('data-poster'); }
+      if (poster) paths.push(poster);
       const x = v.getAttribute('data-vpath');
       if (x) paths.push(x);
     });
@@ -2441,6 +2453,9 @@ window.Community = (function () {
     catch (e) { /* 한 장도 못 받아도 글은 보인다 */ }
 
     vids.forEach(v => {
+      const poster = v.getAttribute('data-poster');
+      v.removeAttribute('data-poster');
+      if (poster) v.poster = /^(data:|https?:)/.test(poster) ? poster : (map[poster] || '');
       const x = v.getAttribute('data-vpath');
       v.removeAttribute('data-vpath');
       if (x && map[x]) v.dataset.vsrc = map[x];

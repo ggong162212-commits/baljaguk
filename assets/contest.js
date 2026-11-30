@@ -676,7 +676,7 @@
     const [u, p] = await Promise.all([mediaUrl(e.media_path), vid ? mediaUrl(e.poster_path) : '']);
     if (!box.isConnected) return;
     box.outerHTML = u
-      ? (vid ? '<video src="' + esc(u) + '"' + (p ? ' poster="' + esc(p) + '"' : '') + ' controls playsinline preload="metadata"></video>'
+      ? (vid ? '<video src="' + esc(u) + '"' + (p ? ' poster="' + esc(p) + '"' : '') + ' controls playsinline preload="none"></video>'
         : '<img alt="' + esc(e.title) + '" src="' + esc(u) + '">')
       : '<div class="mut sm" style="padding:20px 0;text-align:center">' + (vid ? '영상' : '사진') + '을 불러오지 못했어요</div>';
   }
@@ -1055,7 +1055,7 @@
       const p = vid && e.poster_path ? await mediaUrl(e.poster_path) : '';
       if (!box.isConnected) return;
       box.outerHTML = u
-        ? (vid ? '<video src="' + esc(u) + '"' + (p ? ' poster="' + esc(p) + '"' : '') + ' controls playsinline preload="metadata"></video>'
+        ? (vid ? '<video src="' + esc(u) + '"' + (p ? ' poster="' + esc(p) + '"' : '') + ' controls playsinline preload="none"></video>'
           : '<img alt="' + esc(e.title) + '" src="' + esc(u) + '">')
         : '<div class="mut sm" style="padding:20px 0;text-align:center">' + (vid ? '영상' : '사진') + '을 불러오지 못했어요</div>';
     });
