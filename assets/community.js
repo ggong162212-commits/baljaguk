@@ -5420,6 +5420,12 @@ window.Community = (function () {
       /* 기록 배지 — 서버가 배지를 준 순간 한 줄 (fix-27) */
       if (n.kind === 'badge')
         return '<b>' + esc(cut(n.detail || '새 기록 배지를 받았어요', 30)) + '</b>';
+      /* 콘테스트 — 내 작품에 댓글 · 첫 표 (fix-29). 투표는 익명이라 이름이 없다 */
+      if (n.kind === 'ccomment')
+        return '<b>' + esc(n.who || '누군가') + '</b>님이 내 콘테스트 작품에 댓글을 남겼어요' +
+          (n.detail ? ' — ' + esc(cut(n.detail, 30)) : '');
+      if (n.kind === 'cvote')
+        return '<b>' + esc(cut(n.detail || '💜 누군가 내 작품에 투표했어요', 34)) + '</b>';
       return esc(n.detail || '새 소식이 있어요');
     };
 
