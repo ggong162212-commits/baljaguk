@@ -4756,6 +4756,15 @@ window.Community = (function () {
     } else if (phase === 'closed') {
       tag = '마감';
       lead = '모두 ' + n + '작품이 모였어요 · 이제 보기만 할 수 있어요';
+    } else if (phase === 'vote') {
+      /* 투표 (fix-28) — 2표 · 익명 */
+      const vd = ddayTo(info.vote_end_at);
+      const left = Math.max(0, Number(info.max_votes || 2) - Number(info.my_votes || 0));
+      tag = '🗳️ 투표 ' + (vd === null ? '중' : (vd > 0 ? 'D-' + vd : '오늘 마감'));
+      lead = n + '작품 · ' + (left ? '내 표 ' + left + '개 남았어요' : '투표를 마쳤어요 · 결과 발표를 기다려 주세요');
+    } else if (phase === 'result') {
+      tag = '🏆 결과 발표';
+      lead = '투표가 끝났어요 · 누가 제일 잘나갔는지 확인해 보세요';
     } else {
       tag = d === null ? '진행 중' : (d > 0 ? 'D-' + d : (d === 0 ? '오늘 마감' : '마감'));
       lead = (mineN ? '내 작품 ' + mineN + '개 · ' : '') + '지금까지 ' + n + '작품 도착';
@@ -4774,7 +4783,8 @@ window.Community = (function () {
       '<div class="mut sm" style="margin-top:6px;line-height:1.55">' + esc(lead) + '</div>' +
       '<div class="row" style="gap:6px;align-items:center;margin-top:11px;' +
       'color:var(--brand-deep);font-weight:700;font-size:14px">' +
-      '<span>' + (phase === 'open' ? (mineN ? '내 작품 보기' : '작품 내러 가기') : '자세히 보기') +
+      '<span>' + (phase === 'open' ? (mineN ? '내 작품 보기' : '작품 내러 가기')
+        : phase === 'vote' ? '투표하러 가기' : phase === 'result' ? '결과 보기' : '자세히 보기') +
       '</span>' + ic('chevron') + '</div>' +
       '</button>';
   }

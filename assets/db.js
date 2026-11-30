@@ -3076,6 +3076,28 @@
     /* 사진 주소 — contest.js 가 먼저 이것을 찾는다 (없으면 community.photoUrl) */
     mediaUrl(path) { return DB.community.photoUrl(path); },
 
+    /* ── 투표 · 댓글 (fix-28) — 체험 모드에서는 비어 있다 ── */
+    async board() {
+      if (!HAS_SB) return { phase: 'demo', entries: [] };
+      return await rest('rpc/contest_board', { method: 'POST', body: {} });
+    },
+    async vote(id, on) {
+      if (!HAS_SB) return { ok: false, why: 'demo' };
+      return await rest('rpc/contest_vote', { method: 'POST', body: { p_entry: id, p_on: !!on } });
+    },
+    async comments(id) {
+      if (!HAS_SB) return [];
+      return (await rest('rpc/contest_comments', { method: 'POST', body: { p_entry: id } })) || [];
+    },
+    async comment(id, body) {
+      if (!HAS_SB) return { ok: false, why: 'demo' };
+      return await rest('rpc/contest_comment_add', { method: 'POST', body: { p_entry: id, p_body: body } });
+    },
+    async uncomment(cid) {
+      if (!HAS_SB) return { ok: false, why: 'demo' };
+      return await rest('rpc/contest_comment_remove', { method: 'POST', body: { p_id: cid } });
+    },
+
     async save(entry) {
       let v = entry || {};
 

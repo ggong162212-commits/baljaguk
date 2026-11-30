@@ -406,6 +406,9 @@
     if (st.phase === 'soon') return '<span class="ct-tag">' + esc(md(i.start_at)) + ' 시작</span>';
     if (st.phase === 'open') return '<span class="ct-tag">' + esc(dday(i.end_at) || '진행 중') + '</span>' +
       '<span>' + (i.entry_count || 0) + '작품 도착</span>';
+    if (st.phase === 'vote') return '<span class="ct-tag">🗳️ 투표 중</span>' +
+      '<span>' + (i.vote_end_at ? esc(md(i.vote_end_at)) + '까지 · ' : '') + (i.entry_count || 0) + '작품</span>';
+    if (st.phase === 'result') return '<span class="ct-tag">🏆 결과 발표</span><span>누가 제일 잘나갔을까요</span>';
     return '<span class="ct-tag soft">마감</span><span>투표를 준비하고 있어요</span>';
   }
 
@@ -501,9 +504,13 @@
     const when = st.phase === 'soon'
       ? esc(md(i.start_at)) + ' 시작 · ' + esc(md(i.end_at)) + ' ' + esc(hm(i.end_at)) + ' 마감'
       : st.phase === 'closed' ? '마감됐어요 · 투표를 준비하고 있어요'
-        : st.phase === 'hidden' ? '시작일 미정 · ' + esc(md(i.end_at)) + ' ' + esc(hm(i.end_at)) + ' 마감'
-          : esc(md(i.end_at)) + ' ' + esc(hm(i.end_at)) + '까지';
-    const dd = st.phase === 'open' ? dday(i.end_at) : (st.phase === 'closed' ? '마감' : '');
+        : st.phase === 'vote' ? '작품 마감 · 익명 투표 ' + esc(md(i.vote_end_at)) + ' ' + esc(hm(i.vote_end_at)) + '까지'
+          : st.phase === 'result' ? '투표가 끝났어요 · 아래에서 결과를 확인해 보세요'
+            : st.phase === 'hidden' ? '시작일 미정 · ' + esc(md(i.end_at)) + ' ' + esc(hm(i.end_at)) + ' 마감'
+              : esc(md(i.end_at)) + ' ' + esc(hm(i.end_at)) + '까지';
+    const dd = st.phase === 'open' ? dday(i.end_at)
+      : st.phase === 'vote' ? (dday(i.vote_end_at) ? '투표 ' + dday(i.vote_end_at) : '투표 중')
+        : st.phase === 'result' ? '결과 발표' : (st.phase === 'closed' ? '마감' : '');
 
     const hero = '<section class="ct-hero">' +
       '<div class="cam" aria-hidden="true">📸</div>' +
@@ -570,10 +577,13 @@
           'style="display:block;margin-top:10px">다시 시도</button></div>'
         : slots.length ? '<div class="ct-mine">' + slots.join('') + '</div>'
           : '<div class="ct-empty" style="cursor:default" role="note">' +
-            (st.phase === 'closed' ? '낸 작품이 없어요' : '아직 낸 작품이 없어요') + '</div>') +
-      '<p class="ct-note">🔒 작품은 투표 전까지 <b>나와 운영진만</b> 볼 수 있어요. 다른 사람에게는 도착한 작품 수만 보여요.</p>';
+            (st.phase === 'open' ? '아직 낸 작품이 없어요' : '낸 작품이 없어요') + '</div>') +
+      (st.phase === 'vote' || st.phase === 'result'
+        ? '<p class="ct-note">🗳️ 투표가 열려서 이제 <b>구성원 모두</b>가 작품을 볼 수 있어요. 찍은 사람 이름은 결과 발표 때 공개돼요.</p>'
+        : '<p class="ct-note">🔒 작품은 투표 전까지 <b>나와 운영진만</b> 볼 수 있어요. 다른 사람에게는 도착한 작품 수만 보여요.</p>');
+    const voting = st.phase === 'vote' || st.phase === 'result';
 
-    ROOT.innerHTML = back + pre + hero + cta + vote + mineBox + prizes + steps +
+    ROOT.innerHTML = back + pre + hero + cta + vote + mineBox + prizes + (voting ? '' : steps) +
       '<div style="height:24px"></div>';
     bind(st, mine);
     paintThumbs(ROOT);
@@ -848,5 +858,246 @@
     ov.querySelector('[data-ctok]').onclick = () => UI.closeSheet();
   }
 
-  window.Contest = { open, sync, mountCard, info: () => load(), phaseOf, LIMITS: { MAX_ENTRIES, PET_COUNT, PET_FIELD_MAX, TITLE_MAX, BODY_MAX, PHOTO_SIDE, VIDEO_MAX_SEC, VIDEO_MAX_MB, DEFAULT_END } };
+  /* ============================================================
+     투표 · 댓글 (fix-28)
+     · 한 사람 2표 · 한 작품에 한 표 · 내 작품에는 못 준다 · 익명
+     · 투표 중에는 표 수와 찍은 사람을 가린다 — 결과 때 공개
+     · 작품을 누르면 크게 보기 + 댓글
+     ============================================================ */
+  const VCSS =
+    '.ctv-head{background:var(--surface);border-radius:var(--r-lg);padding:13px 15px;box-shadow:var(--shadow-sm);font-size:14px;line-height:1.55;word-break:keep-all}' +
+    '.ctv-head .dots{display:inline-flex;gap:5px;vertical-align:middle;margin-left:6px}' +
+    '.ctv-head .dots i{width:13px;height:13px;border-radius:50%;background:var(--gold);display:inline-block}' +
+    '.ctv-head .dots i.off{background:var(--line)}' +
+    '.ctv-head .sub{font-size:12.5px;color:var(--ink-2);margin-top:4px}' +
+    '.ctv-tally{margin-top:8px;font-size:12.5px;color:var(--ink-2);background:var(--sky-soft);border-radius:12px;padding:8px 12px}' +
+    '.ctv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}' +
+    '.ctv-card{background:var(--surface);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;min-width:0;border:2px solid transparent}' +
+    '.ctv-card.on{border-color:var(--gold)}' +
+    '.ctv-ph{position:relative;display:block;width:100%;aspect-ratio:1/1;border:none;padding:0;background:var(--line);cursor:pointer}' +
+    '.ctv-ph img{width:100%;height:100%;object-fit:cover;display:block}' +
+    '.ctv-ph .play{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;font-size:11px;padding:2px 8px}' +
+    '.ctv-ph .rk{position:absolute;left:8px;top:8px;font-size:26px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}' +
+    '.ctv-bd{padding:9px 10px 10px;display:flex;flex-direction:column;gap:4px;flex:1}' +
+    '.ctv-bd .tt{font-weight:800;font-size:14px;line-height:1.35;word-break:keep-all}' +
+    '.ctv-bd .vl{font-size:11.5px;color:var(--ink-2);line-height:1.4;word-break:keep-all}' +
+    '.ctv-bd .au{font-size:12px;font-weight:700;color:var(--ink-2)}' +
+    '.ctv-act{display:flex;gap:6px;align-items:center;margin-top:auto;padding-top:6px}' +
+    '.ctv-btn{flex:1;min-height:38px;border-radius:999px;border:1.5px solid var(--gold);background:var(--surface);color:var(--ink);font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}' +
+    '.ctv-btn.on{background:var(--gold);color:var(--ink)}' +
+    '.ctv-btn:disabled{opacity:.55;cursor:default}' +
+    '.ctv-mine{flex:1;text-align:center;font-size:12px;font-weight:800;color:var(--ink-2);background:var(--line);border-radius:999px;padding:9px 0}' +
+    '.ctv-votes{flex:1;font-family:var(--font-title);font-size:18px;color:var(--brand-deep)}' +
+    '.ctv-cm{min-height:38px;min-width:46px;border-radius:999px;border:none;background:var(--sky-soft);font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;color:var(--ink)}' +
+    '.ctv-cl{display:flex;flex-direction:column;gap:10px;margin-top:8px}' +
+    '.ctv-c{font-size:14px;line-height:1.5;word-break:break-word}' +
+    '.ctv-c .nm{font-weight:800}.ctv-c .at{font-size:11.5px;color:var(--ink-3,var(--ink-2));margin-left:6px}' +
+    '.ctv-c .del{border:none;background:none;color:var(--ink-2);font-size:12px;cursor:pointer;margin-left:6px;text-decoration:underline;font-family:inherit}' +
+    '.ctv-form{display:flex;gap:8px;align-items:flex-end;margin-top:12px}' +
+    '.ctv-form textarea{flex:1;min-height:44px;border-radius:14px;border:1px solid var(--line);padding:10px 12px;font:inherit;font-size:14px;resize:none;background:var(--surface);color:var(--ink)}';
+  function vcss() {
+    if (document.getElementById('ctvCss')) return;
+    const st = document.createElement('style'); st.id = 'ctvCss'; st.textContent = VCSS;
+    document.head.appendChild(st);
+  }
+
+  let BOARD = null, VSLOT = null;
+  const MEDAL = ['🥇', '🥈', '🥉'];
+  const VWHY = {
+    full: '2표를 다 썼어요. 다른 작품의 표를 취소하면 다시 줄 수 있어요',
+    own: '내 작품에는 투표할 수 없어요',
+    notvote: '지금은 투표 기간이 아니에요',
+    noentry: '없어진 작품이에요',
+    notmember: '구성원만 투표할 수 있어요',
+    empty: '댓글을 적어 주세요',
+    long: '댓글은 200자까지 쓸 수 있어요',
+    notmine: '내 댓글만 지울 수 있어요',
+    demo: '체험 모드에서는 저장되지 않아요'
+  };
+  const vtoast = (why, def) => UI.toast(VWHY[why] || def || '잠깐 연결이 안 됐어요. 다시 해 주세요', 'warn');
+
+  async function voteView(slot, info) {
+    const ph = (info && info.phase) || PHASE;
+    if (ph !== 'vote' && ph !== 'result') return;       /* closed — 자리 문구 그대로 */
+    vcss();
+    VSLOT = slot;
+    slot.className = '';
+    slot.innerHTML = '<div class="mut sm" style="padding:16px 4px">작품을 불러오는 중…</div>';
+    let b = null;
+    try { b = DB.contest && DB.contest.board ? await DB.contest.board() : null; } catch (e) { b = null; }
+    if (!slot.isConnected) return;
+    if (!b || !Array.isArray(b.entries)) {
+      slot.innerHTML = '<div class="ct-vote"><b>투표판을 불러오지 못했어요</b><br>' +
+        '<button class="btn soft sm" type="button" data-ctvretry style="margin-top:10px">다시 시도</button></div>';
+      slot.querySelector('[data-ctvretry]').onclick = () => voteView(slot, info);
+      return;
+    }
+    if (b.phase === 'demo') {
+      slot.innerHTML = '<div class="ct-vote"><b>체험 모드에서는 투표판이 비어 있어요</b></div>';
+      return;
+    }
+    BOARD = b;
+    paintBoard();
+  }
+
+  function paintBoard() {
+    const b = BOARD, slot = VSLOT;
+    if (!b || !slot || !slot.isConnected) return;
+    const res = b.phase === 'result';
+    const max = b.max_votes || 2, used = Math.min(max, b.my_votes || 0);
+    const list = b.entries || [];
+
+    let head;
+    if (res) {
+      head = '<div class="ctv-head"><b>🏆 투표 결과</b>' +
+        (b.tally ? '<div class="sub">' + (b.tally.voters || 0) + '명이 모두 ' + (b.tally.votes || 0) + '표를 줬어요</div>' : '') +
+        '</div>';
+    } else {
+      head = '<div class="ctv-head"><b>마음에 드는 작품 ' + max + '개</b>에 투표해요 · 익명이에요' +
+        '<div style="margin-top:6px;font-weight:700">남은 표 ' + (max - used) +
+        '<span class="dots" aria-hidden="true">' +
+        Array.from({ length: max }, (_, k) => '<i class="' + (k < max - used ? '' : 'off') + '"></i>').join('') + '</span></div>' +
+        '<div class="sub">누가 찍었는지와 표 수는 결과 발표 때 공개돼요' +
+        (b.vote_end_at ? ' · ' + esc(md(b.vote_end_at)) + ' ' + esc(hm(b.vote_end_at)) + ' 마감' : '') + '</div>' +
+        (b.tally ? '<div class="ctv-tally">운영진만 보여요 · 지금까지 ' + (b.tally.voters || 0) + '명이 ' +
+          (b.tally.votes || 0) + '표를 줬어요</div>' : '') +
+        '</div>';
+    }
+
+    /* 결과 — 같은 표 수는 같은 등수 */
+    const rankOf = e => 1 + list.filter(x => (x.votes || 0) > (e.votes || 0)).length;
+
+    const cards = list.map(e => {
+      const vid = e.media_kind === 'video';
+      const src = vid ? e.poster_path : e.media_path;
+      const rk = res ? rankOf(e) : 0;
+      let act;
+      if (res) act = '<span class="ctv-votes">' + (e.votes || 0) + '표</span>';
+      else if (e.mine) act = '<span class="ctv-mine">내 작품</span>';
+      else act = '<button class="ctv-btn' + (e.voted ? ' on' : '') + '" type="button" data-ctvvote="' + esc(e.id) + '"' +
+        (!e.voted && used >= max ? ' disabled' : '') + '>' + (e.voted ? '♥ 투표함' : '♡ 투표') + '</button>';
+      return '<div class="ctv-card' + (e.voted ? ' on' : '') + '">' +
+        '<button class="ctv-ph" type="button" data-ctvopen="' + esc(e.id) + '" aria-label="' + esc(e.title) + ' 크게 보기">' +
+        (src ? '<img alt="" data-ctsrc="' + esc(src) + '">' : '') +
+        (vid ? '<span class="play">▶ 영상</span>' : '') +
+        (res && rk <= 3 && (e.votes || 0) > 0 ? '<span class="rk" aria-hidden="true">' + MEDAL[rk - 1] + '</span>' : '') +
+        '</button>' +
+        '<div class="ctv-bd"><div class="tt">' + esc(e.title) + '</div>' +
+        '<div class="vl">' + whereLine(e) + '</div>' +
+        (e.author ? '<div class="au">📷 ' + esc(e.author) + (res && rk <= 3 && (e.votes || 0) > 0 ? ' · ' + rk + '등' : '') + '</div>' : '') +
+        '<div class="ctv-act">' + act +
+        '<button class="ctv-cm" type="button" data-ctvopen="' + esc(e.id) + '" aria-label="댓글">💬 ' + (e.comments || 0) + '</button>' +
+        '</div></div></div>';
+    }).join('');
+
+    slot.innerHTML = head + (list.length ? '<div class="ctv-grid">' + cards + '</div>'
+      : '<div class="ct-empty" style="cursor:default;margin-top:12px">작품이 없어요</div>') +
+      (res ? '<p class="ct-note">인기상은 운영진이 정해서 따로 알려 드려요.</p>' : '');
+
+    slot.querySelectorAll('[data-ctvvote]').forEach(x => x.onclick = () => toggleVote(x.dataset.ctvvote, x));
+    slot.querySelectorAll('[data-ctvopen]').forEach(x => x.onclick = () => detail(x.dataset.ctvopen));
+    paintThumbs(slot);
+  }
+
+  async function toggleVote(id, btn) {
+    const e = BOARD && BOARD.entries.find(x => x.id === id);
+    if (!e) return;
+    if (btn) btn.disabled = true;
+    let r = null;
+    try { r = await DB.contest.vote(id, !e.voted); } catch (err) { r = null; }
+    if (!r || !r.ok) {
+      vtoast(r && r.why);
+      if (r && r.why === 'notvote') return render();
+      if (btn) btn.disabled = false;
+      return;
+    }
+    e.voted = !e.voted;
+    if (typeof r.my_votes === 'number') BOARD.my_votes = r.my_votes;
+    if (e.voted) UI.toast('투표했어요 ♥ (' + BOARD.my_votes + '/' + (BOARD.max_votes || 2) + ')');
+    paintBoard();
+    const act = document.querySelector('.overlay [data-ctvact]');
+    if (act) paintAct(act, e);
+  }
+
+  function paintAct(box, e) {
+    const b = BOARD, max = (b && b.max_votes) || 2, used = (b && b.my_votes) || 0;
+    if (!b || b.phase !== 'vote') {
+      box.innerHTML = b && b.phase === 'result'
+        ? '<div class="ctv-votes" style="margin-top:8px">' + (e.votes || 0) + '표' + (e.author ? ' · 📷 ' + esc(e.author) : '') + '</div>' : '';
+      return;
+    }
+    if (e.mine) { box.innerHTML = '<div class="ctv-mine" style="margin-top:10px">내 작품이라 투표할 수 없어요</div>'; return; }
+    box.innerHTML = '<button class="ctv-btn' + (e.voted ? ' on' : '') + '" type="button" style="width:100%;margin-top:10px;min-height:46px;font-size:15px"' +
+      (!e.voted && used >= max ? ' disabled' : '') + '>' +
+      (e.voted ? '♥ 투표했어요 (누르면 취소)' : (used >= max ? '2표를 다 썼어요' : '♡ 이 작품에 투표하기')) + '</button>';
+    const bt = box.querySelector('button');
+    bt.onclick = () => toggleVote(e.id, bt);
+  }
+
+  async function detail(id) {
+    const e = BOARD && BOARD.entries.find(x => x.id === id);
+    if (!e) return;
+    const vid = e.media_kind === 'video';
+    const ov = UI.sheet({
+      title: esc(e.title), noFocus: true,
+      body: '<div class="ct-view"><div data-ctmedia class="mut sm" style="padding:20px 0;text-align:center">불러오는 중…</div>' +
+        '<div class="ds">' + esc(e.body) + '</div><div class="vl">' + whereLine(e) + '</div>' +
+        '<div data-ctvact></div></div>' +
+        '<div class="section-title" style="margin-top:18px">' + ic('bubble') + '<span>댓글</span></div>' +
+        '<div data-ctvlist class="mut sm">불러오는 중…</div>' +
+        '<div class="ctv-form"><textarea data-ctvin rows="1" maxlength="200" placeholder="댓글 남기기 (200자)"></textarea>' +
+        '<button class="btn primary" type="button" data-ctvsend>등록</button></div>'
+    });
+    paintAct(ov.querySelector('[data-ctvact]'), e);
+
+    const box = ov.querySelector('[data-ctmedia]');
+    mediaUrl(e.media_path).then(async u => {
+      const p = vid && e.poster_path ? await mediaUrl(e.poster_path) : '';
+      if (!box.isConnected) return;
+      box.outerHTML = u
+        ? (vid ? '<video src="' + esc(u) + '"' + (p ? ' poster="' + esc(p) + '"' : '') + ' controls playsinline preload="metadata"></video>'
+          : '<img alt="' + esc(e.title) + '" src="' + esc(u) + '">')
+        : '<div class="mut sm" style="padding:20px 0;text-align:center">' + (vid ? '영상' : '사진') + '을 불러오지 못했어요</div>';
+    });
+
+    const listBox = ov.querySelector('[data-ctvlist]');
+    const input = ov.querySelector('[data-ctvin]');
+    const send = ov.querySelector('[data-ctvsend]');
+
+    async function loadComments() {
+      let cs = null;
+      try { cs = await DB.contest.comments(e.id); } catch (err) { cs = null; }
+      if (!listBox.isConnected) return;
+      if (!Array.isArray(cs)) { listBox.textContent = '댓글을 불러오지 못했어요'; return; }
+      e.comments = cs.length; paintBoard();
+      if (!cs.length) { listBox.className = 'mut sm'; listBox.textContent = '첫 댓글을 남겨 보세요'; return; }
+      listBox.className = 'ctv-cl';
+      listBox.innerHTML = cs.map(c =>
+        '<div class="ctv-c"><span class="nm">' + esc(c.name || '구성원') + '</span>' +
+        '<span class="at">' + esc(UI.relTime(c.at)) + '</span>' +
+        (c.can_del ? '<button class="del" type="button" data-ctvdel="' + esc(c.id) + '">지우기</button>' : '') +
+        '<div>' + esc(c.body) + '</div></div>').join('');
+      listBox.querySelectorAll('[data-ctvdel]').forEach(x => x.onclick = async () => {
+        x.disabled = true;
+        let r = null;
+        try { r = await DB.contest.uncomment(x.dataset.ctvdel); } catch (err) { r = null; }
+        if (!r || !r.ok) { x.disabled = false; return vtoast(r && r.why); }
+        loadComments();
+      });
+    }
+    send.onclick = async () => {
+      const v = String(input.value || '').trim();
+      if (!v) return vtoast('empty');
+      send.disabled = true;
+      let r = null;
+      try { r = await DB.contest.comment(e.id, v); } catch (err) { r = null; }
+      send.disabled = false;
+      if (!r || !r.ok) return vtoast(r && r.why);
+      input.value = '';
+      loadComments();
+    };
+    loadComments();
+  }
+
+  window.Contest = { open, sync, mountCard, voteView, info: () => load(), phaseOf, LIMITS: { MAX_ENTRIES, PET_COUNT, PET_FIELD_MAX, TITLE_MAX, BODY_MAX, PHOTO_SIDE, VIDEO_MAX_SEC, VIDEO_MAX_MB, DEFAULT_END } };
 })();
