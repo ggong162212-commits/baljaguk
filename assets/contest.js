@@ -940,6 +940,21 @@
     paintBoard();
   }
 
+  /* 운영진 — 투표율 (fix-30). 누가 는 없다, 숫자만 */
+  const pct = (a, b) => b ? Math.round((Number(a) || 0) * 100 / b) : 0;
+  function tallyBox(t) {
+    const v = t.voters || 0, app = t.members_app || 0, all = t.members_all || 0;
+    return '<div class="ctv-tally"><b>운영진만 보여요 · 투표율</b>' +
+      (app ? '<div style="margin-top:6px;display:flex;align-items:center;gap:8px">' +
+        '<span style="flex:1;height:8px;border-radius:999px;background:var(--surface);overflow:hidden">' +
+        '<span style="display:block;height:100%;width:' + Math.min(100, pct(v, app)) + '%;background:var(--gold)"></span></span>' +
+        '<b style="font-size:15px">' + pct(v, app) + '%</b></div>' : '') +
+      '<div style="margin-top:4px">앱에 연결된 부원 ' + app + '명 중 <b>' + v + '명</b>이 투표했어요 · 모두 ' + (t.votes || 0) + '표</div>' +
+      (all ? '<div>명부 전체 ' + all + '명 기준으로는 ' + pct(v, all) + '%예요</div>' : '') +
+      (t.one_vote ? '<div>아직 1표만 쓴 사람 ' + t.one_vote + '명</div>' : '') +
+      '</div>';
+  }
+
   function paintBoard() {
     const b = BOARD, slot = VSLOT;
     if (!b || !slot || !slot.isConnected) return;
@@ -950,7 +965,8 @@
     let head;
     if (res) {
       head = '<div class="ctv-head"><b>🏆 투표 결과</b>' +
-        (b.tally ? '<div class="sub">' + (b.tally.voters || 0) + '명이 모두 ' + (b.tally.votes || 0) + '표를 줬어요</div>' : '') +
+        (b.tally ? '<div class="sub">' + (b.tally.voters || 0) + '명이 모두 ' + (b.tally.votes || 0) + '표를 줬어요' +
+          (b.tally.members_app ? ' · 투표율 ' + pct(b.tally.voters, b.tally.members_app) + '%' : '') + '</div>' : '') +
         '</div>';
     } else {
       head = '<div class="ctv-head"><b>마음에 드는 작품 ' + max + '개</b>에 투표해요 · 익명이에요' +
@@ -959,8 +975,7 @@
         Array.from({ length: max }, (_, k) => '<i class="' + (k < max - used ? '' : 'off') + '"></i>').join('') + '</span></div>' +
         '<div class="sub">누가 찍었는지와 표 수는 결과 발표 때 공개돼요' +
         (b.vote_end_at ? ' · ' + esc(md(b.vote_end_at)) + ' ' + esc(hm(b.vote_end_at)) + ' 마감' : '') + '</div>' +
-        (b.tally ? '<div class="ctv-tally">운영진만 보여요 · 지금까지 ' + (b.tally.voters || 0) + '명이 ' +
-          (b.tally.votes || 0) + '표를 줬어요</div>' : '') +
+        (b.tally ? tallyBox(b.tally) : '') +
         '</div>';
     }
 
