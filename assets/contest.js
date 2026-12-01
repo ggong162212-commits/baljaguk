@@ -579,7 +579,7 @@
           : '<div class="ct-empty" style="cursor:default" role="note">' +
             (st.phase === 'open' ? '아직 낸 작품이 없어요' : '낸 작품이 없어요') + '</div>') +
       (st.phase === 'vote' || st.phase === 'result'
-        ? '<p class="ct-note">🗳️ 투표가 열려서 이제 <b>구성원 모두</b>가 작품을 볼 수 있어요. 찍은 사람 이름은 결과 발표 때 공개돼요.</p>'
+        ? '<p class="ct-note">🗳️ 투표가 열려서 이제 <b>구성원 모두</b>가 작품을 볼 수 있어요. 찍은 사람 이름은 결과 발표 뒤에도 공개하지 않아요.</p>'
         : '<p class="ct-note">🔒 작품은 투표 전까지 <b>나와 운영진만</b> 볼 수 있어요. 다른 사람에게는 도착한 작품 수만 보여요.</p>');
     const voting = st.phase === 'vote' || st.phase === 'result';
 
@@ -861,7 +861,7 @@
   /* ============================================================
      투표 · 댓글 (fix-28)
      · 한 사람 2표 · 한 작품에 한 표 · 내 작품에는 못 준다 · 익명
-     · 투표 중에는 표 수와 찍은 사람을 가린다 — 결과 때 공개
+     · 투표 중에는 표 수를 가린다 — 결과 때 공개. 찍은 사람은 끝까지 안 보인다 (fix-31)
      · 작품을 누르면 크게 보기 + 댓글
      ============================================================ */
   const VCSS =
@@ -973,7 +973,7 @@
         '<div style="margin-top:6px;font-weight:700">남은 표 ' + (max - used) +
         '<span class="dots" aria-hidden="true">' +
         Array.from({ length: max }, (_, k) => '<i class="' + (k < max - used ? '' : 'off') + '"></i>').join('') + '</span></div>' +
-        '<div class="sub">누가 찍었는지와 표 수는 결과 발표 때 공개돼요' +
+        '<div class="sub">표 수는 결과 발표 때 공개돼요 · 누가 찍었는지는 끝까지 비밀이에요' +
         (b.vote_end_at ? ' · ' + esc(md(b.vote_end_at)) + ' ' + esc(hm(b.vote_end_at)) + ' 마감' : '') + '</div>' +
         (b.tally ? tallyBox(b.tally) : '') +
         '</div>';
@@ -999,7 +999,7 @@
         '</button>' +
         '<div class="ctv-bd"><div class="tt">' + esc(e.title) + '</div>' +
         '<div class="vl">' + whereLine(e) + '</div>' +
-        (e.author ? '<div class="au">📷 ' + esc(e.author) + (res && rk <= 3 && (e.votes || 0) > 0 ? ' · ' + rk + '등' : '') + '</div>' : '') +
+        (e.mine ? '<div class="au">📷 내 작품' + (res && rk <= 3 && (e.votes || 0) > 0 ? ' · ' + rk + '등' : '') + '</div>' : '') +
         '<div class="ctv-act">' + act +
         '<button class="ctv-cm" type="button" data-ctvopen="' + esc(e.id) + '" aria-label="댓글">💬 ' + (e.comments || 0) + '</button>' +
         '</div></div></div>';
@@ -1038,7 +1038,7 @@
     const b = BOARD, max = (b && b.max_votes) || 2, used = (b && b.my_votes) || 0;
     if (!b || b.phase !== 'vote') {
       box.innerHTML = b && b.phase === 'result'
-        ? '<div class="ctv-votes" style="margin-top:8px">' + (e.votes || 0) + '표' + (e.author ? ' · 📷 ' + esc(e.author) : '') + '</div>' : '';
+        ? '<div class="ctv-votes" style="margin-top:8px">' + (e.votes || 0) + '표' + (e.mine ? ' · 📷 내 작품' : '') + '</div>' : '';
       return;
     }
     if (e.mine) { box.innerHTML = '<div class="ctv-mine" style="margin-top:10px">내 작품이라 투표할 수 없어요</div>'; return; }
