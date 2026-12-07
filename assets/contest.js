@@ -964,7 +964,10 @@
 
     let head;
     if (res) {
+      /* 운영진이 잠깐 찍은 사람을 공개하는 동안 (fix-32 reveal_until) */
+      const rv = b.reveal_until && Date.parse(b.reveal_until) > Date.now();
       head = '<div class="ctv-head"><b>🏆 투표 결과</b>' +
+        (rv ? '<div class="sub">📷 찍은 사람을 ' + esc(hm(b.reveal_until)) + '까지 잠깐 공개해요</div>' : '') +
         (b.tally ? '<div class="sub">' + (b.tally.voters || 0) + '명이 모두 ' + (b.tally.votes || 0) + '표를 줬어요' +
           (b.tally.members_app ? ' · 투표율 ' + pct(b.tally.voters, b.tally.members_app) + '%' : '') + '</div>' : '') +
         '</div>';
@@ -999,7 +1002,7 @@
         '</button>' +
         '<div class="ctv-bd"><div class="tt">' + esc(e.title) + '</div>' +
         '<div class="vl">' + whereLine(e) + '</div>' +
-        (e.mine ? '<div class="au">📷 내 작품' + (res && rk <= 3 && (e.votes || 0) > 0 ? ' · ' + rk + '등' : '') + '</div>' : '') +
+        (e.mine || e.author ? '<div class="au">📷 ' + (e.mine ? '내 작품' : esc(e.author)) + (res && rk <= 3 && (e.votes || 0) > 0 ? ' · ' + rk + '등' : '') + '</div>' : '') +
         '<div class="ctv-act">' + act +
         '<button class="ctv-cm" type="button" data-ctvopen="' + esc(e.id) + '" aria-label="댓글">💬 ' + (e.comments || 0) + '</button>' +
         '</div></div></div>';
@@ -1038,7 +1041,7 @@
     const b = BOARD, max = (b && b.max_votes) || 2, used = (b && b.my_votes) || 0;
     if (!b || b.phase !== 'vote') {
       box.innerHTML = b && b.phase === 'result'
-        ? '<div class="ctv-votes" style="margin-top:8px">' + (e.votes || 0) + '표' + (e.mine ? ' · 📷 내 작품' : '') + '</div>' : '';
+        ? '<div class="ctv-votes" style="margin-top:8px">' + (e.votes || 0) + '표' + (e.mine ? ' · 📷 내 작품' : (e.author ? ' · 📷 ' + esc(e.author) : '')) + '</div>' : '';
       return;
     }
     if (e.mine) { box.innerHTML = '<div class="ctv-mine" style="margin-top:10px">내 작품이라 투표할 수 없어요</div>'; return; }
