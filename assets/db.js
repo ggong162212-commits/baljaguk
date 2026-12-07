@@ -3110,6 +3110,11 @@
       if (!HAS_SB) return { ok: false, why: 'demo' };
       return await rest('rpc/contest_comment_add', { method: 'POST', body: { p_entry: id, p_body: body } });
     },
+    /* 「내가 투표했다고 알려 주기」 (fix-33) */
+    async reveal(id) {
+      if (!HAS_SB) return { ok: false, why: 'demo' };
+      return await rest('rpc/contest_vote_reveal', { method: 'POST', body: { p_entry: id } });
+    },
     async uncomment(cid) {
       if (!HAS_SB) return { ok: false, why: 'demo' };
       return await rest('rpc/contest_comment_remove', { method: 'POST', body: { p_id: cid } });

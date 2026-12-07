@@ -889,6 +889,10 @@
     '.ctv-mine{flex:1;text-align:center;font-size:12px;font-weight:800;color:var(--ink-2);background:var(--line);border-radius:999px;padding:9px 0}' +
     '.ctv-votes{flex:1;font-family:var(--font-title);font-size:18px;color:var(--brand-deep)}' +
     '.ctv-cm{min-height:38px;min-width:46px;border-radius:999px;border:none;background:var(--sky-soft);font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;color:var(--ink)}' +
+    '.ctv-rv{display:block;width:100%;margin-top:8px;min-height:34px;border-radius:999px;border:1.5px dashed var(--purple,#A78BD0);background:var(--surface);color:var(--ink);font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;padding:6px 8px}' +
+    '.ctv-rv.done{border-style:solid;background:var(--pink-soft,#F7E8F0);text-align:center;cursor:default}' +
+    '.ctv-fans{margin-top:8px;font-size:12px;line-height:1.5;color:var(--ink-2);background:var(--pink-soft,#F7E8F0);border-radius:12px;padding:7px 9px;word-break:keep-all}' +
+    '.ctv-fans b{color:var(--ink)}' +
     '.ctv-cl{display:flex;flex-direction:column;gap:10px;margin-top:8px}' +
     '.ctv-c{font-size:14px;line-height:1.5;word-break:break-word}' +
     '.ctv-c .nm{font-weight:800}.ctv-c .at{font-size:11.5px;color:var(--ink-3,var(--ink-2));margin-left:6px}' +
@@ -1005,7 +1009,7 @@
         (e.mine || e.author ? '<div class="au">📷 ' + (e.mine ? '내 작품' : esc(e.author)) + (res && rk <= 3 && (e.votes || 0) > 0 ? ' · ' + rk + '등' : '') + '</div>' : '') +
         '<div class="ctv-act">' + act +
         '<button class="ctv-cm" type="button" data-ctvopen="' + esc(e.id) + '" aria-label="댓글">💬 ' + (e.comments || 0) + '</button>' +
-        '</div></div></div>';
+        '</div>' + revealRow(e) + fansRow(e) + '</div></div>';
     }).join('');
 
     slot.innerHTML = head + (list.length ? '<div class="ctv-grid">' + cards + '</div>'
@@ -1013,8 +1017,38 @@
       (res ? '<p class="ct-note">인기상은 운영진이 정해서 따로 알려 드려요.</p>' : '');
 
     slot.querySelectorAll('[data-ctvvote]').forEach(x => x.onclick = () => toggleVote(x.dataset.ctvvote, x));
+    slot.querySelectorAll('[data-ctvreveal]').forEach(x => x.onclick = () => doReveal(x.dataset.ctvreveal, x));
     slot.querySelectorAll('[data-ctvopen]').forEach(x => x.onclick = () => detail(x.dataset.ctvopen));
     paintThumbs(slot);
+  }
+
+  /* 「내가 투표했다고 알려 주기」 (fix-33) — 표를 준 사람이 스스로 누를 때만 이름이 간다 */
+  function revealRow(e) {
+    if (!e.voted || e.mine) return '';
+    return e.revealed
+      ? '<div class="ctv-rv done">💜 작품 주인에게 알렸어요</div>'
+      : '<button class="ctv-rv" type="button" data-ctvreveal="' + esc(e.id) + '">💜 내가 투표했다고 알려 주기</button>';
+  }
+  function fansRow(e) {
+    if (!e.mine || !Array.isArray(e.fans) || !e.fans.length) return '';
+    return '<div class="ctv-fans">💜 투표했다고 알려 준 사람<br><b>' + e.fans.map(esc).join(', ') + '</b></div>';
+  }
+  async function doReveal(id, btn) {
+    const e = BOARD && BOARD.entries.find(x => x.id === id);
+    if (!e) return;
+    const ok = await UI.confirmSheet('작품 주인에게 알릴까요?',
+      '「' + esc(e.title) + '」 주인에게 <b>내가 이 작품에 투표했다</b>는 것이 이름과 함께 알려져요. 한 번 알리면 되돌릴 수 없어요.',
+      '알려 주기');
+    if (!ok) return;
+    if (btn) btn.disabled = true;
+    let r = null;
+    try { r = await DB.contest.reveal(id); } catch (err) { r = null; }
+    if (!r || !r.ok) { if (btn) btn.disabled = false; return vtoast(r && r.why, r && r.why === 'notvoted' ? '내가 투표한 작품에만 알릴 수 있어요' : null); }
+    e.revealed = true;
+    UI.toast('작품 주인에게 알렸어요 💜');
+    paintBoard();
+    const act = document.querySelector('.overlay [data-ctvact]');
+    if (act) paintAct(act, e);
   }
 
   async function toggleVote(id, btn) {
@@ -1038,6 +1072,15 @@
   }
 
   function paintAct(box, e) {
+    paintAct0(box, e);
+    const extra = revealRow(e) + fansRow(e);
+    if (extra) {
+      box.insertAdjacentHTML('beforeend', '<div style="margin-top:10px">' + extra + '</div>');
+      const rb = box.querySelector('[data-ctvreveal]');
+      if (rb) rb.onclick = () => doReveal(e.id, rb);
+    }
+  }
+  function paintAct0(box, e) {
     const b = BOARD, max = (b && b.max_votes) || 2, used = (b && b.my_votes) || 0;
     if (!b || b.phase !== 'vote') {
       box.innerHTML = b && b.phase === 'result'
