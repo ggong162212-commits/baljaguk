@@ -981,6 +981,7 @@ window.Community = (function () {
        (다른 탭은 ①에서 이미 이렇게 고쳤는데 홈만 남아 있었다) */
     shell(
       '<div id="insCard"></div>' +
+      '<div id="manito"></div>' +      /* 내 마니또 보기 (manito.js) — 공지 위 */
       '<div id="pin"></div>' +
       '<div id="ask"></div>' +
       '<div class="titlerow">' +
@@ -989,8 +990,9 @@ window.Community = (function () {
       ic('grid') + '</button></div>' +
       '<div id="list">' + loading() + '</div>' +
       '<div id="more"></div>',
-      ['insCard', 'pin', 'ask', 'chips', 'list', 'more']);
+      ['insCard', 'manito', 'pin', 'ask', 'chips', 'list', 'more']);
     if (window.Install) Install.mountCard($('#insCard'));
+    if (window.Manito) Manito.mountHome($('#manito'));
     /* 손잡이는 늘 다시 매단다 — 적어 둔 화면에는 글자만 들어 있다 */
     $('#wallBtn').onclick = photoWall;
 
