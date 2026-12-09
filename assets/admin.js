@@ -2590,6 +2590,7 @@
      5. 재정
      ============================================================ */
   function renderFin() {
+    if (window.MtLedger) MtLedger.mount($('#mtLedger'));   /* 엠티 가계부 (mtledger.js · fix-37) */
     const income = S.fin.filter(f => f.kind === 'income').reduce((s, f) => s + Number(f.amount || 0), 0);
     const expense = S.fin.filter(f => f.kind === 'expense').reduce((s, f) => s + Number(f.amount || 0), 0);
 
