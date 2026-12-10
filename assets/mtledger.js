@@ -24,24 +24,32 @@
     '.mtl h2{font-family:var(--font-title);font-size:22px;margin:0}' +
     '.mtl .st{font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--surface-2,var(--line));color:var(--ink-2)}' +
     '.mtl .st.done{background:var(--brand-deep);color:#fff}' +
-    '.mtl .tank{margin-top:12px;height:34px;border-radius:12px;border:2px solid var(--brand-deep);background:var(--surface);position:relative;overflow:visible}' +
-    '.mtl .tank i{display:block;height:100%;background:var(--brand-deep);border-radius:9px 0 0 9px;transition:width .4s}' +
-    '.mtl .tank b{position:absolute;top:-2px;left:100%;height:34px;border-radius:0 12px 12px 0;background:repeating-linear-gradient(135deg,#d64545 0 8px,#e98080 8px 16px)}' +
-    '.mtl .scale{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-2);margin-top:4px}' +
-    '.mtl .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}' +
+    '.mtl .lefttop{margin-top:14px}' +
+    '.mtl .lefttop .k{font-size:13px;font-weight:700;color:var(--ink-2)}' +
+    '.mtl .lefttop .v{font-family:var(--font-title);font-size:34px;line-height:1.1;margin-top:2px;color:var(--brand-deep);white-space:nowrap}' +
+    '.mtl .lefttop.bad .v{color:#d64545}' +
+    '.mtl .lefttop .n{font-size:13px;color:var(--ink-2);margin-top:4px}' +
+    '.mtl .lefttop.bad .n{color:#d64545;font-weight:700}' +
+    '.mtl .tank{margin-top:12px;height:10px;border-radius:99px;background:var(--surface-2,#e9eee9);overflow:hidden;display:flex}' +
+    '.mtl .tank i{display:block;height:100%;background:var(--brand-deep);transition:width .4s}' +
+    '.mtl .tank b{display:block;height:100%;background:#d64545}' +
+    '.mtl .used{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink-2);margin-top:6px}' +
+    '.mtl .used b{color:var(--ink)}' +
+    '.mtl .figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:12px}' +
     '.mtl .fg{background:var(--surface);border-radius:14px;padding:10px 12px;min-width:0}' +
     '.mtl .fg .k{font-size:12px;color:var(--ink-2);font-weight:700}' +
-    '.mtl .fg .v{font-family:var(--font-title);font-size:20px;white-space:nowrap;margin-top:2px}' +
-    '.mtl .fg .n{font-size:11.5px;color:var(--ink-2);margin-top:2px;line-height:1.35}' +
-    '.mtl .fg.bad{background:#d64545;color:#fff}.mtl .fg.bad .k,.mtl .fg.bad .n{color:#fff}' +
-    '.mtl .fg.good .v{color:var(--brand-deep)}' +
-    '.mtl .it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:none;background:var(--surface);border-radius:14px;padding:10px 12px;margin-top:8px;font-family:inherit;color:var(--ink);cursor:pointer}' +
-    '.mtl .it .bd{flex:1;min-width:0}' +
-    '.mtl .it .t{font-weight:800;font-size:14.5px;overflow-wrap:anywhere}' +
-    '.mtl .it .m{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere;margin-top:1px}' +
-    '.mtl .it .a{font-family:var(--font-title);font-size:17px;color:#d64545;white-space:nowrap}' +
-    '.mtl .chip{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--brand-soft);color:var(--brand-deep);margin-right:4px}' +
-    '.mtl .rc{font-size:11px;font-weight:800;color:var(--ink-2);white-space:nowrap}' +
+    '.mtl .fg .v{font-family:var(--font-title);font-size:19px;white-space:nowrap;margin-top:2px}' +
+    '.mtl .fg .n{font-size:11.5px;color:var(--ink-2)}' +
+    '.mtl .lh{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 2px;font-size:13px;color:var(--ink-2);font-weight:700}' +
+    '.mtl .it{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);background:none;padding:12px 2px;font-family:inherit;color:var(--ink);cursor:pointer}' +
+    '.mtl .it:last-of-type{border-bottom:none}' +
+    '.mtl .it .dt{font-size:12px;font-weight:800;color:var(--ink-2);text-align:center;line-height:1.2}' +
+    '.mtl .it .dt span{display:block;font-family:var(--font-title);font-size:18px;color:var(--ink)}' +
+    '.mtl .it .t{font-weight:800;font-size:15px;overflow-wrap:anywhere;line-height:1.35}' +
+    '.mtl .it .m{font-size:12px;color:var(--ink-2);overflow-wrap:anywhere;margin-top:2px;line-height:1.4}' +
+    '.mtl .it .a{font-family:var(--font-title);font-size:17px;color:#d64545;white-space:nowrap;text-align:right}' +
+    '.mtl .tg{display:inline-block;font-size:11px;font-weight:800;padding:0 6px;border-radius:6px;background:var(--brand-soft);color:var(--brand-deep);margin-right:4px;line-height:18px;vertical-align:1px}' +
+    '.mtl .rc{display:inline-block;font-size:11px;font-weight:800;color:var(--ink-2);margin-left:4px}' +
     '.mtl .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mtl .btns .btn{flex:1}' +
     '.mtl .hint{font-size:12.5px;color:var(--ink-2);margin-top:8px;line-height:1.5}' +
     '.mtl-rec img{width:100%;border-radius:12px;display:block}' +
@@ -92,24 +100,30 @@
     if (!BOX) return;
     if (!L) { BOX.innerHTML = ''; return; }
     const c = calc(), fin = !!L.finalized_at, items = (L.items || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    const ratio = c.budget ? Math.min(1, c.spent / c.budget) : 0;
-    const third = c.over
-      ? '<div class="fg bad"><div class="k">1인당 더 낼 돈</div><div class="v">' + esc(won(c.per)) + '</div><div class="n">' + esc(won(c.over)) + ' 초과 ÷ ' + c.people + '명</div></div>'
-      : '<div class="fg good"><div class="k">남은 돈</div><div class="v">' + esc(won(c.left)) + '</div><div class="n">' + (c.left > 0 ? '1인당 ' + esc(won(c.back)) + ' 돌려줄 수 있어요' : '딱 맞게 썼어요') + '</div></div>';
+    const pct = c.budget ? Math.round(c.spent / c.budget * 100) : 0;
+    const fillW = c.over ? (c.budget / c.spent * 100) : Math.min(100, pct);
+    const hero = c.over
+      ? '<div class="lefttop bad"><div class="k">초과 · 1인당 더 낼 돈</div><div class="v">' + esc(won(c.per)) + '</div><div class="n">' + esc(won(c.over)) + ' 넘게 썼어요 · ' + c.people + '명이 나눠 내요</div></div>'
+      : '<div class="lefttop"><div class="k">남은 돈</div><div class="v">' + esc(won(c.left)) + '</div><div class="n">' + (c.left > 0 ? '지금 끝나면 1인당 ' + esc(won(c.back)) + '씩 돌려줄 수 있어요' : '딱 맞게 썼어요') + '</div></div>';
+    const row = x => {
+      const d = String(x.date || '').slice(5, 10).split('-');
+      return '<button class="it" type="button" data-mt="' + esc(x.id) + '">' +
+        '<div class="dt">' + esc(d.length === 2 ? (+d[0]) + '월' : '') + '<span>' + esc(d.length === 2 ? +d[1] : '') + '</span></div>' +
+        '<div><div class="t">' + esc(x.item) + '</div>' +
+        '<div class="m"><span class="tg">' + esc(x.cat || '기타') + '</span>' + (x.note ? esc(x.note) : '') + (x.has_receipt ? '<span class="rc">🧾 영수증</span>' : '') + '</div></div>' +
+        '<div class="a">−' + esc(won(x.amount)) + '</div></button>';
+    };
     BOX.innerHTML =
       '<div class="card mtl">' +
       '<div class="hd"><h2>🏕 ' + esc(L.title) + ' 가계부</h2><span class="st' + (fin ? ' done' : '') + '">' + (fin ? '최종 확정됨' : '기록 중') + '</span></div>' +
       '<div class="sub" style="margin-top:4px">참가비 ' + esc(won(L.fee)) + ' × ' + c.people + '명 · 운영진만 볼 수 있어요</div>' +
-      '<div class="tank"><i style="width:' + (ratio * 100) + '%"></i>' + (c.over ? '<b style="width:' + Math.min(30, c.over / c.budget * 100) + '%"></b>' : '') + '</div>' +
-      '<div class="scale"><span>0원</span><span>' + esc(won(c.budget)) + '</span></div>' +
+      hero +
+      '<div class="tank"><i style="width:' + fillW + '%"></i>' + (c.over ? '<b style="flex:1"></b>' : '') + '</div>' +
+      '<div class="used"><span>' + esc(won(c.budget)) + ' 중 <b>' + esc(won(c.spent)) + '</b> 썼어요</span><span>' + pct + '%</span></div>' +
       '<div class="figs"><div class="fg"><div class="k">모은 돈</div><div class="v">' + esc(won(c.budget)) + '</div></div>' +
-      '<div class="fg"><div class="k">쓴 돈</div><div class="v">' + esc(won(c.spent)) + '</div><div class="n">' + items.length + '건</div></div>' + third + '</div>' +
-      (items.length ? items.map(x =>
-        '<button class="it" type="button" data-mt="' + esc(x.id) + '"><div class="bd"><div class="t">' + esc(x.item) + '</div>' +
-        '<div class="m"><span class="chip">' + esc(x.cat || '기타') + '</span>' + esc(md(x.date)) + (x.note ? ' · ' + esc(x.note) : '') + '</div></div>' +
-        (x.has_receipt ? '<span class="rc">🧾 영수증</span>' : '') +
-        '<span class="a">−' + esc(won(x.amount)) + '</span></button>').join('')
-        : '<div class="hint" style="margin-top:12px">아직 쓴 돈이 없어요. 「쓴 돈 기록」으로 하나씩 넣어 주세요.</div>') +
+      '<div class="fg"><div class="k">쓴 돈 · ' + items.length + '건</div><div class="v">' + esc(won(c.spent)) + '</div></div></div>' +
+      (items.length ? '<div class="lh"><span>쓴 내역</span><span>최근 순</span></div>' + items.map(row).join('')
+        : '<div class="hint" style="margin-top:14px">아직 쓴 돈이 없어요. 「쓴 돈 기록」으로 하나씩 넣어 주세요.</div>') +
       (fin
         ? '<div class="hint">' + esc(L.finalized_by || '운영진') + '님이 확정했어요. 정산 내역을 저장해서 단톡에 공유하세요.</div>' +
           '<div class="btns"><button class="btn primary" type="button" data-pdf>' + ic('download') + ' PDF 저장</button>' +
